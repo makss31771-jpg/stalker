@@ -17,8 +17,14 @@ jobs:
         run: |
           URL=$(curl -s 'https://api.modrinth.com/v2/project/ragdollified/version?loaders=%5B%22forge%22%5D&game_versions=%5B%221.20.1%22%5D' | jq -r '.[0].files[0].url')
           curl -L -o libs/ragdollified-1.0.jar "$URL"
-      - run: gradle build
+      - name: Build
+        run: |
+          gradle build > log.txt 2>&1 && exit 0
+          cat log.txt
+          MSG=$(grep -E -A4 'error:|What went wrong' log.txt | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error::$MSG"
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: stalker-mod
-          path: build/libs/*.jar
+          path: build/libs/*.jar 
